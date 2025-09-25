@@ -15,6 +15,7 @@ const base64url = (buffer) => buffer.toString('base64url');
 const fromBase64url = (str) => Buffer.from(str, 'base64url');
 
 // ---------------- Registration Begin ----------------
+// ---------------- Registration Begin ----------------
 router.post('/register-begin', async (req, res) => {
   try {
     const { username } = req.body;
@@ -22,7 +23,6 @@ router.post('/register-begin', async (req, res) => {
 
     let user = await User.findOne({ email: username });
     if (!user) {
-      // Create new user with username and email
       user = new User({
         username,
         email: username,
@@ -36,15 +36,24 @@ router.post('/register-begin', async (req, res) => {
 
     challenges.set(username, challenge);
 
+    // Extract RP ID dynamically from request host
+    const host = req.hostname;
+    const rpId = host.includes("vercel.app") 
+      ? "dims-eosin.vercel.app" // production frontend
+      : "localhost";            // local dev
+
     const options = {
       challenge: base64url(challenge),
-      rp: { name: "Your App", id: "localhost" },
+      rp: { name: "Your App", id: rpId },
       user: { id: base64url(userId), name: username, displayName: username },
       pubKeyCredParams: [
         { alg: -7, type: "public-key" },
         { alg: -257, type: "public-key" }
       ],
-      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+      authenticatorSelection: { 
+        authenticatorAttachment: "platform", 
+        userVerification: "required" 
+      },
       timeout: 60000,
       attestation: "direct"
     };
@@ -55,6 +64,7 @@ router.post('/register-begin', async (req, res) => {
     res.status(500).json({ error: 'Registration failed' });
   }
 });
+
 
 // ---------------- Registration Complete ----------------
 router.post('/register-complete', async (req, res) => {
